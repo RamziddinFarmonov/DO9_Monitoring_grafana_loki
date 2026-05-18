@@ -1,0 +1,26 @@
+groups:
+  - name: critical_alerts
+    rules:
+      - alert: LowMemory
+        expr: node_memory_MemAvailable_bytes < 100000000
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Available memory is less than 100MB"
+
+      - alert: HighRAMUsage
+        expr: (node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes) > 1073741824
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Used RAM is more than 1GB"
+
+      - alert: HighCPUUsage
+        expr: sum(rate(process_cpu_seconds_total[1m])) by (job) * 100 > 10
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "CPU usage for service exceeds 10%"

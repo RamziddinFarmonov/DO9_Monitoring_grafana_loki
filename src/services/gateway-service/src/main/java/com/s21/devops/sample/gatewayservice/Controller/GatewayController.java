@@ -1,5 +1,12 @@
 package com.s21.devops.sample.gatewayservice.Controller;
 
+
+//
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
+
+
+
 import com.s21.devops.sample.gatewayservice.Communication.*;
 import com.s21.devops.sample.gatewayservice.Communication.BookingInfo;
 import com.s21.devops.sample.gatewayservice.Exception.*;
@@ -34,6 +41,14 @@ public class GatewayController {
     @Autowired
     private ReportService reportService;
 
+    private final Counter gatewayRequestsCounter;
+
+    public GatewayController(MeterRegistry meterRegistry) {
+        this.gatewayRequestsCounter = Counter.builder("gateway.requests.total")
+                .description("Number of requests received at the gateway")
+                .register(meterRegistry);
+    }
+
     /*
     @GetMapping("/users")
     public Iterable<UserInfoRes> getUsers() {
@@ -44,25 +59,30 @@ public class GatewayController {
     @PostMapping("/users")
     public void createUser(@Valid @RequestBody CreateUserReq createUserReq, @RequestHeader("Authorization") String authorization)
             throws UserAlreadyExistsException {
+                gatewayRequestsCounter.increment();
         sessionService.createUser(createUserReq, authorization);
     }
 
     @GetMapping("/hotels")
     public HotelInfoRes[] getHotels()
             throws CustomJwtException, CustomRuntimeException {
+                gatewayRequestsCounter.increment();
         return hotelsService.getAllHotels();
     }
 
     @GetMapping("/hotels/{hotelUid}")
     public HotelInfoRes getHotelInfo(@PathVariable UUID hotelUid)
             throws CustomJwtException, HotelNotFoundException, CustomRuntimeException {
-        return hotelsService.getHotel(hotelUid);
+                gatewayRequestsCounter.increment();
+                return hotelsService.getHotel(hotelUid);
     }
 
     @ResponseStatus(HttpStatus.CREATED)
     @PostMapping("/booking")
     public void bookHotel(@Valid @RequestBody BookHotelReq bookHotelReq, @RequestHeader("Authorization") String authorization)
+            
             throws CustomJwtException, ReservationAlreadyExistsException, CustomRuntimeException, HotelAlreadyExistsException {
+        gatewayRequestsCounter.increment();
         System.out.println("hotel was booked");
         bookHotelReq.setUserUid(getUserUid(authorization));
         bookingService.bookHotel(bookHotelReq);
@@ -78,25 +98,30 @@ public class GatewayController {
 
     @GetMapping("/booking/{hotelUid}")
     public BookingInfo getBookingInfo(@PathVariable UUID hotelUid, @RequestHeader("Authorization") String authorization)
+            
             throws CustomJwtException, CustomRuntimeException, ReservationNotFoundException {
+        gatewayRequestsCounter.increment();      
         return bookingService.getBookingInfo(hotelUid, getUserUid(authorization));
     }
 
     @GetMapping("/booking")
     public BookingInfo[] getAllBookingInfo(@RequestHeader("Authorization") String authorization)
             throws CustomJwtException, CustomRuntimeException, ReservationNotFoundException {
+        gatewayRequestsCounter.increment();
         return bookingService.getAllBookingInfo(getUserUid(authorization));
     }
 
     @GetMapping("/booking/{hotelUid}/rooms")
     public HotelsAavailabilityRes getBookingAvailability(@PathVariable UUID hotelUid, @RequestParam String from, @RequestParam String to)
             throws CustomJwtException, CustomRuntimeException, HotelNotFoundException {
+        gatewayRequestsCounter.increment();
         return bookingService.getHotelsAvailaibility(hotelUid, from, to);
     }
 
     @GetMapping("/loyalty")
     public LoyaltyBalanceRes getLoyaltyBalance(@RequestHeader("Authorization") String authorization)
             throws CustomJwtException, CustomRuntimeException {
+                gatewayRequestsCounter.increment();
         try {
             return loyaltyService.getLoyaltyBalance(getUserUid(authorization));
         } catch (LoyaltyNotFoundException ex){
@@ -107,6 +132,7 @@ public class GatewayController {
     @PostMapping("/hotels")
     public ResponseEntity<Void> addHotel(@Valid @RequestBody CreateHotelReq createHotelReq)
             throws CustomRuntimeException, CustomJwtException, HotelAlreadyExistsException {
+        gatewayRequestsCounter.increment();
         System.out.println("hotel was created");
         UUID hotelUid = hotelsService.createHotel(createHotelReq);
         return ResponseEntity.created(ServletUriComponentsBuilder
@@ -127,6 +153,7 @@ public class GatewayController {
     @GetMapping("/reports/booking")
     public BookingStatisticsMessage[] getBookingStats(@RequestParam("from") String from, @RequestParam("to") String to)
             throws CustomJwtException, CustomRuntimeException {
+        gatewayRequestsCounter.increment();
         System.out.println("get booking statistics was called");
         return reportService.getUserStatistics(from, to);
     }
@@ -134,6 +161,7 @@ public class GatewayController {
     @GetMapping("/reports/hotels-filling")
     public HotelFillingStatistics[] getFillingStats(@RequestParam("from") String from, @RequestParam("to") String to)
             throws CustomJwtException, CustomRuntimeException {
+        gatewayRequestsCounter.increment();
         System.out.println("get hotels filling statistics was called");
         return reportService.getHotelStatistics(from, to);
     }

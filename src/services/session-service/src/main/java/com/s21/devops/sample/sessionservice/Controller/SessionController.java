@@ -1,5 +1,12 @@
 package com.s21.devops.sample.sessionservice.Controller;
 
+
+//
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
+
+
+
 import com.s21.devops.sample.sessionservice.Communication.CreateUserReq;
 import com.s21.devops.sample.sessionservice.Communication.UserUidRes;
 import com.s21.devops.sample.sessionservice.Exception.CustomJwtException;
@@ -29,12 +36,22 @@ public class SessionController {
     @Autowired
     private SessionService sessionService;
 
+    private final Counter authRequestsCounter;
+
+    public SessionController(MeterRegistry meterRegistry) {
+        this.authRequestsCounter = Counter.builder("auth.requests.total")
+                .description("Number of user authorization requests")
+                .register(meterRegistry);
+    }
+
     @GetMapping("/authorize")
     public ResponseEntity<Void> authorize(@RequestHeader("authorization") String authorization)
             throws InvalidKeySpecException, NoSuchAlgorithmException, EntityNotFoundException, RoleNotFoundException {
+        authRequestsCounter.increment();
         String jwtToken = sessionService.authorize(authorization);
         return ResponseEntity.ok().header("Authorization", "Bearer " + jwtToken).header("Access-Control-Expose-Headers", "authorization").build();
     }
+
 
     @GetMapping("/validate")
     public UserUidRes validateToken(@RequestHeader("authorization") String authorization)

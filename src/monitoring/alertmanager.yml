@@ -1,0 +1,22 @@
+global:
+  resolve_timeout: 5m
+
+route:
+  group_by: ['alertname']
+  group_wait: 10s
+  group_interval: 10s
+  repeat_interval: 1h
+  receiver: 'combined'
+
+receivers:
+  - name: 'combined'
+    telegram_configs:
+      - bot_token: '8930603572:AAGZx0-zfjshA9ItQhUQUrFXwVWQmijbjSo'
+        chat_id: 8135506421
+        message: '{{ range .Alerts }}{{ .Annotations.summary }}{{ end }}'
+    email_configs:
+      - to: 'breenewb@gmail.com'
+        from: 'breenewb0@gmail.com'
+        smarthost: 'smtp.gmail.com:587'
+        auth_username: 'ramziddinfarmonov6@gmail.com'
+        auth_password: 'Devopsengineer1@'

@@ -1,5 +1,11 @@
 package com.s21.devops.sample.bookingservice.Service;
 
+
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
+
+
+
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.s21.devops.sample.bookingservice.Communication.*;
 import com.s21.devops.sample.bookingservice.Communication.Aux.DayAvailability;
@@ -19,6 +25,7 @@ import java.util.UUID;
 
 @Service
 public class BookingServiceImplementation implements BookingService {
+
     @Autowired
     private ReservationRepository reservationRepository;
 
@@ -33,6 +40,17 @@ public class BookingServiceImplementation implements BookingService {
 
     @Autowired
     private QueueProducer queueProducer;
+
+    private final Counter bookingsCounter;
+
+    public BookingServiceImplementation(MeterRegistry meterRegistry) {
+        this.bookingsCounter = Counter.builder("bookings.total")
+                .description("Number of bookings")
+                .register(meterRegistry);
+    }    
+
+
+
 
     @Override
     public void patchHotelInfo(UUID hotelUid, PatchRoomsInfoReq patchRoomsInfoReq)
@@ -124,6 +142,7 @@ public class BookingServiceImplementation implements BookingService {
             }
             try {
                 reservationRepository.save(reservation);
+                bookingsCounter.increment();
             } catch (Exception ex) {
                 fallbackPay(paymentUids, bookingStatisticsMessages);
                 throw new ReservationAlreadyExistsException("Reservation for date " + current.toString() + " already exists!");
